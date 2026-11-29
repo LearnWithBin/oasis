@@ -1,4 +1,4 @@
-import { WELL_SIZE, WATER } from './well-water.js';
+import { WATER } from './well-water.js';
 
 function ellipse(ctx, x, y, rx, ry, color) {
   ctx.fillStyle = color;
@@ -44,19 +44,6 @@ function palm(ctx, x, y, scale, tilt) {
 }
 
 export function drawWellGround(ctx) {
-  const { width, height } = WELL_SIZE;
-  const sand = ctx.createLinearGradient(0, 0, width, height);
-  sand.addColorStop(0, '#ffe6ad');
-  sand.addColorStop(.55, '#efba72');
-  sand.addColorStop(1, '#da9556');
-  ctx.fillStyle = sand;
-  ctx.fillRect(0, 0, width, height);
-  for (let i = 0; i < 165; i++) {
-    const x = (i * 131.47) % width;
-    const y = (i * 71.13) % height;
-    ellipse(ctx, x, y, 1 + i % 3, .7 + i % 2, i % 2 ? '#a76e413b' : '#fff4ce85');
-  }
-
   const { x, y, rx, ry } = WATER;
   ellipse(ctx, x + 13, y + 39, rx + 49, ry + 38, '#7c482e4d');
   ellipse(ctx, x, y + 27, rx + 41, ry + 29, '#a96842');
@@ -99,7 +86,7 @@ export function drawWellGround(ctx) {
   palm(ctx, 800, 549, .59, -1);
 }
 
-export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing) {
+export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing, avatar) {
   for (let i = 0; i < 19; i++) {
     const phase = (time / 2800 + i * .171) % 1;
     const x = 480 + Math.cos(i * 2.4) * (70 + i % 5 * 42);
@@ -109,6 +96,10 @@ export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing
   }
   if (fishing) {
     const { x, y } = fishing.point;
+    const dx = x - avatar.x, dy = y - avatar.y;
+    const tip = [avatar.x + dx * .36, avatar.y + dy * .36 - 52];
+    line(ctx, [[avatar.x, avatar.y - 43], tip], '#9a602d', 3);
+    line(ctx, [tip, [x, y - 4]], '#fff6dccc', 1.2);
     ellipse(ctx, x, y, fishing.ready ? 16 : 7, fishing.ready ? 7 : 3, '#ddfbdb8c');
     ellipse(ctx, x, y - 4, 4, 6, '#e46737');
     ellipse(ctx, x, y - 7, 3, 2.5, '#fff6d8');
@@ -138,9 +129,6 @@ export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing
     line(ctx, [[-3, 0], [6 + stroke, 25]], '#8e562e', 3);
     line(ctx, [[4 + stroke, -21], [7 + stroke, -28]], '#e2ab68', 5);
     line(ctx, [[4 + stroke, 21], [7 + stroke, 28]], '#e2ab68', 5);
-    ellipse(ctx, -2, 0, 9, 8, '#ffe085');
-    ellipse(ctx, 1, -2, 5, 5, '#825134');
-    ellipse(ctx, 0, -4, 5, 3, '#fff5d3');
   }
   ctx.restore();
 }

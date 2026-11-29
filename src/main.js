@@ -1,4 +1,4 @@
-import { mountWell } from './well.js';
+import './well.css';
 import {loadCatArt,drawCatPreview} from './cat-art.js';
 import {mountFullscreen} from './fullscreen.js';
 import './style.css';
@@ -42,6 +42,7 @@ function shell() {
     <section class="stage"><div id="scene"></div><div class="world-avatar" id="world-avatar"></div><div class="scene-title"><span>MY LITTLE WORLD</span><h1 id="title"></h1></div><div class="welcome-tip" id="tip">Tap sand to walk · drag to explore</div></section>
     <nav class="world-controls" aria-label="Explore your Oasis">
       <div class="world-buttons"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="whole-oasis" type="button">Whole Oasis</button><button id="follow-me" type="button">Follow me</button><button id="expanded-build" type="button" aria-pressed="false">Build menu</button><button id="animal-menu" type="button">Animals</button><button id="chicken-homes" type="button">Chickens</button><button id="cat-homes" type="button">Cats</button><button id="giant-well" type="button">Giant Well</button></div>
+      <div id="well-controls" class="well-controls" aria-label="Giant Well controls" hidden></div>
       <span class="world-status" id="world-status"></span><button type="button" class="egg-basket" id="egg-basket">${eggIcon} My basket · 0 eggs</button><span class="land-progress" id="land-progress">Your land grows as you build</span>
     </nav>
     <nav class="shop" aria-label="Build menu"><div class="shop-heading"><b>Build your Oasis</b><span>Choose an item, then tap a glowing spot</span></div>
@@ -80,12 +81,27 @@ function shell() {
   document.querySelector('#animal-menu').onclick = showAnimals;
   document.querySelector('#chicken-homes').onclick=showChickenHomes;
   document.querySelector('#cat-homes').onclick=showCatHomes;
-  mountWell(document.querySelector('#giant-well'), document.querySelector('#modal-root'));
+  document.querySelector('#giant-well').onclick = () => {
+    if (illustrated) {
+      game.visitWell();
+    } else {
+      const destination = new URL(location.href);
+      destination.searchParams.set('look', 'illustrated');
+      destination.searchParams.set('well', '1');
+      location.assign(destination);
+    }
+  };
   document.querySelector('#egg-basket').onclick=showEggBasket;
   mountFullscreen(document.querySelector('.shell'),document.querySelector('#full-screen'),{onEnter:()=>game.follow()});
   document.addEventListener('keydown', handleWalkKey);
   sync();
   if (!oasis.oasis_name) showProfile();
+  else if (illustrated && params.has('well')) {
+    const destination = new URL(location.href);
+    destination.searchParams.delete('well');
+    history.replaceState(null, '', destination);
+    game.visitWell();
+  }
   trading.refreshBadge();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') trading.refreshBadge();

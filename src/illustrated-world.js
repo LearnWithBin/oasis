@@ -1,3 +1,4 @@
+import { FISHING_SPOTS, PIER, WELL_EXIT, wellToWorld } from './well-water.js';
 import {nodes as originalNodes,edges as originalEdges,isWater,shorePoints} from '../public/style-preview/navigation.js';
 export {isWater,shorePoints};
 const nodes=originalNodes.map(p=>[...p]),edges=originalEdges.map(e=>[...e]);
@@ -19,6 +20,22 @@ for(let row=0;row<gridRows;row++){
 }
 // The existing path on the right enters the expansion's first intersection.
 const entrance=nodes.length;nodes.push([1200,960]);edges.push([7,entrance],[entrance,roadNodes[0][2]]);
+// Footpaths around the well connect to the old eastern trail below the home plots.
+function extendPath(from, points) {
+ for (const { x, y } of points) {
+  const next = nodes.push([x, y]) - 1;
+  edges.push([from, next]);
+  from = next;
+ }
+ return from;
+}
+const wellEntrance = extendPath(7, [{ x: 1380, y: 759 }, WELL_EXIT, wellToWorld({ x: 30, y: 562 })]);
+const southBank = extendPath(wellEntrance, [wellToWorld({ x: 480, y: 581 })]);
+extendPath(southBank, [wellToWorld(PIER)]);
+extendPath(southBank, [{ x: 2414, y: 740 }, { x: 2446, y: 527 }, wellToWorld(FISHING_SPOTS[2])]);
+const westBank = extendPath(wellEntrance, [wellToWorld({ x: 55, y: 367 })]);
+extendPath(westBank, [wellToWorld(FISHING_SPOTS[0])]);
+extendPath(westBank, [wellToWorld({ x: 42, y: 170 }), wellToWorld({ x: 130, y: 53 }), wellToWorld({ x: 480, y: 46 }), wellToWorld(FISHING_SPOTS[1])]);
 const expansionSlots=[6,2,7,...Array.from({length:24},(_,i)=>i+8)];
 for(let n=0;n<expansionSlots.length;n++){
  const row=Math.floor(n/3),col=n%3,slot=expansionSlots[n],y=900+Math.floor(row/3)*900+rowCenters[row%3];

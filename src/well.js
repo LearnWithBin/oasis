@@ -1,176 +1,147 @@
-import { DOCK, FISH, FISHING_SPOTS, WELL_SIZE, canRowTo, rowStep } from './well-water.js';
-import { drawWellActivity, drawWellGround } from './well-art.js';
-import './well.css';
+import { DOCK, FISH, FISHING_SPOTS, OUT_ON_WATER, PIER, WELL_EXIT, canRowTo, rowStep, wellToWorld, worldToWell } from './well-water.js';
 
-export function mountWell(button, root) {
-  const catches = [];
-  button.onclick = () => openWell(root, button, catches);
-}
-
-function openWell(root, opener, catches) {
-  root.innerHTML = `<div class="scrim well-scrim"><dialog class="well-dialog" aria-labelledby="well-title">
-    <header class="well-header">
-      <h2 id="well-title">The Giant Well</h2>
-      <button type="button" class="well-back">Back to Oasis</button>
-    </header>
-    <div class="well-layout">
-      <div class="well-map">
-        <canvas width="${WELL_SIZE.width}" height="${WELL_SIZE.height}" tabindex="0" aria-label="Well map. In the rowboat, tap the water or use your arrow keys to row."></canvas>
-        ${FISHING_SPOTS.map((spot, index) => `<button type="button" class="well-spot" data-spot="${index}"
-          style="--spot-x:${spot.x / WELL_SIZE.width * 100}%;--spot-y:${spot.y / WELL_SIZE.height * 100}%"
-          aria-pressed="false">${spot.label}</button>`).join('')}
-      </div>
-      <div class="well-controls">
-        <div class="well-actions">
-          <button type="button" class="well-board">Board rowboat</button>
-          <button type="button" class="well-cast" disabled>Cast line</button>
-        </div>
-        <p class="well-status" role="status">Pick a bank to fish, or board the rowboat.</p>
-        <p class="well-catch"></p>
-      </div>
-    </div>
-  </dialog></div>`;
-
-  const dialog = root.querySelector('dialog');
-  const canvas = dialog.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  const scenery = document.createElement('canvas');
-  Object.assign(scenery, WELL_SIZE);
-  drawWellGround(scenery.getContext('2d'));
-
-  const boardButton = dialog.querySelector('.well-board');
-  const castButton = dialog.querySelector('.well-cast');
-  const status = dialog.querySelector('.well-status');
-  const catchLabel = dialog.querySelector('.well-catch');
-  const spotButtons = [...dialog.querySelectorAll('[data-spot]')];
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function mountWell(root, { walk, placePlayer }) {
+  root.innerHTML = `
+    <button type="button" data-well-board>Board rowboat</button>
+    ${FISHING_SPOTS.map((spot, index) => `<button type="button" data-well-bank="${index}">${spot.label}</button>`).join('')}
+    <button type="button" data-well-cast>Cast line</button>
+    <button type="button" data-well-leave>Leave well</button>
+    <p role="status"></p>`;
+  const board = root.querySelector('[data-well-board]');
+  const cast = root.querySelector('[data-well-cast]');
+  const banks = [...root.querySelectorAll('[data-well-bank]')];
+  const status = root.querySelector('[role="status"]');
   let boat = DOCK;
   let goal = DOCK;
   let angle = 0;
   let afloat = false;
   let returning = false;
-  let spot = null;
+  let walking = false;
+  let bank = null;
   let fishing = null;
-  let biteTimer, frame, lastTime;
+  let active = false;
+  let catches = 0;
+  let biteTimer;
 
-  function syncControls() {
-    boardButton.textContent = afloat ? 'Return to dock' : 'Board rowboat';
-    boardButton.disabled = returning;
-    castButton.textContent = fishing?.ready ? 'Reel in' : 'Cast line';
-    castButton.disabled = returning || boat !== goal || (!afloat && !spot) || Boolean(fishing && !fishing.ready);
-    spotButtons.forEach((button, index) => {
-      button.disabled = afloat;
-      button.setAttribute('aria-pressed', String(FISHING_SPOTS[index] === spot));
-    });
-    catchLabel.textContent = `Fish caught this visit · ${catches.length}`;
+  function sync(message) {
+    root.hidden = !active;
+    board.textContent = afloat ? 'Return to dock' : 'Board rowboat';
+    board.disabled = returning || walking;
+    cast.textContent = fishing?.ready ? 'Reel in' : 'Cast line';
+    cast.disabled = returning || walking || boat !== goal || (!afloat && !bank) || Boolean(fishing && !fishing.ready);
+    for (const button of banks) button.disabled = afloat || walking;
+    root.querySelector('[data-well-leave]').disabled = afloat || walking;
+    status.textContent = catches ? `${message} · Fish caught this visit: ${catches}` : message;
   }
-
   function cancelCast() {
     clearTimeout(biteTimer);
     fishing = null;
   }
-
-  function setCourse(target) {
-    if (!afloat || returning || !canRowTo(target)) return;
+  function walkTo(point, message, arrived) {
+    active = walking = true;
     cancelCast();
-    goal = target;
-    status.textContent = 'Rowing across the well…';
-    syncControls();
+    sync(message);
+    walk(point, () => {
+      walking = false;
+      arrived();
+    });
   }
-
-  function render(time) {
-    const elapsed = Math.min(50, time - (lastTime ?? time));
-    lastTime = time;
-    if (boat !== goal) {
-      angle = Math.atan2(goal.y - boat.y, goal.x - boat.x);
-      boat = rowStep(boat, goal, reducedMotion ? Infinity : elapsed * .26);
-      if (boat === goal) {
-        if (returning) {
-          afloat = returning = false;
-          angle = 0;
-          status.textContent = 'Back at the dock. Pick a bank to fish, or board again.';
-        } else {
-          status.textContent = 'Cast here, or tap another part of the water to keep rowing.';
-        }
-        syncControls();
-      }
-    }
-    ctx.drawImage(scenery, 0, 0);
-    drawWellActivity(ctx, reducedMotion ? 0 : time, boat, angle, afloat, boat !== goal, fishing);
-    frame = requestAnimationFrame(render);
+  function visit() {
+    if (active) return;
+    walkTo(wellToWorld(PIER), 'Walking to the Giant Well…', () => {
+      sync('Board the rowboat or choose a bank to fish.');
+    });
   }
-
-  boardButton.onclick = () => {
+  function chooseBank(spot) {
+    walkTo(wellToWorld(spot), `Walking to the ${spot.label.toLowerCase()}…`, () => {
+      bank = spot;
+      sync('Cast your line when you’re ready.');
+    });
+  }
+  board.onclick = () => {
     cancelCast();
     if (afloat) {
-      if (boat === DOCK) {
-        afloat = false;
-        status.textContent = 'Back at the dock. Pick a bank to fish, or board again.';
-      } else {
-        returning = true;
-        goal = DOCK;
-        status.textContent = 'Rowing back to the dock…';
-      }
-    } else {
+      returning = true;
+      goal = DOCK;
+      sync('Rowing back to the dock…');
+      return;
+    }
+    bank = null;
+    walkTo(wellToWorld(PIER), 'Walking to the rowboat…', () => {
       afloat = true;
-      spot = null;
-      status.textContent = 'Tap the water or use the arrow keys to row. You can fish from the boat.';
-      canvas.focus({ preventScroll: true });
-    }
-    syncControls();
-  };
-
-  spotButtons.forEach((button, index) => {
-    button.onclick = () => {
-      cancelCast();
-      spot = FISHING_SPOTS[index];
-      status.textContent = `${spot.label} selected. Cast your line when you’re ready.`;
-      syncControls();
-    };
-  });
-
-  castButton.onclick = () => {
-    if (fishing?.ready) {
-      const fish = FISH[catches.length % FISH.length];
-      catches.push(fish);
-      fishing = null;
-      status.textContent = `You caught a ${fish.toLowerCase()}!`;
-    } else {
-      fishing = { point: afloat ? { x: boat.x, y: boat.y - 32 } : spot.float, ready: false };
-      status.textContent = 'Line cast. Wait for a bite…';
-      biteTimer = setTimeout(() => {
-        fishing.ready = true;
-        status.textContent = 'You have a bite! Tap Reel in.';
-        syncControls();
-      }, 950);
-    }
-    syncControls();
-  };
-
-  canvas.onclick = event => {
-    const rect = canvas.getBoundingClientRect();
-    setCourse({
-      x: (event.clientX - rect.left) * WELL_SIZE.width / rect.width,
-      y: (event.clientY - rect.top) * WELL_SIZE.height / rect.height,
+      goal = OUT_ON_WATER;
+      placePlayer(wellToWorld(boat));
+      sync('Rowing out. Tap the water to steer.');
     });
   };
-
-  const directions = { ArrowUp: [0, -46], ArrowDown: [0, 46], ArrowLeft: [-46, 0], ArrowRight: [46, 0] };
-  canvas.onkeydown = event => {
-    const direction = directions[event.key];
-    if (!direction || !afloat) return;
-    event.preventDefault();
-    setCourse({ x: boat.x + direction[0], y: boat.y + direction[1] });
+  banks.forEach((button, index) => {
+    button.onclick = () => chooseBank(FISHING_SPOTS[index]);
+  });
+  root.querySelector('[data-well-leave]').onclick = () => {
+    bank = null;
+    walkTo(WELL_EXIT, 'Walking back to the Oasis…', () => {
+      active = false;
+      sync('');
+    });
   };
-
-  dialog.querySelector('.well-back').onclick = () => dialog.close();
-  dialog.onclose = () => {
-    cancelCast();
-    cancelAnimationFrame(frame);
-    root.replaceChildren();
-    opener.focus();
+  cast.onclick = () => {
+    if (fishing?.ready) {
+      const fish = FISH[catches++ % FISH.length];
+      fishing = null;
+      sync(`You caught a ${fish.toLowerCase()}!`);
+      return;
+    }
+    fishing = { point: afloat ? { x: boat.x, y: boat.y - 36 } : bank.float, ready: false };
+    sync('Line cast. Wait for a bite…');
+    biteTimer = setTimeout(() => {
+      fishing.ready = true;
+      sync('You have a bite! Tap Reel in.');
+    }, 950);
   };
-  dialog.showModal();
-  syncControls();
-  frame = requestAnimationFrame(render);
+  return {
+    visit,
+    get active() { return active; },
+    leaveLand() {
+      if (walking || afloat) return false;
+      bank = null;
+      active = false;
+      cancelCast();
+      sync('');
+      return true;
+    },
+    get state() { return { boat, angle, afloat, moving: boat !== goal, fishing }; },
+    tap(point) {
+      if (!active || walking || returning) return active;
+      const target = worldToWell(point);
+      if (afloat) {
+        if (canRowTo(target)) {
+          cancelCast();
+          goal = target;
+          sync('Rowing across the well…');
+        }
+        return true;
+      }
+      const spot = FISHING_SPOTS.find(spot => Math.hypot(spot.x - target.x, spot.y - target.y) < 58);
+      if (spot) chooseBank(spot);
+      if (!spot && Math.hypot(PIER.x - target.x, PIER.y - target.y) < 66) board.click();
+      return true;
+    },
+    update(dt) {
+      if (!afloat || (boat === goal && !returning)) return;
+      if (boat !== goal) {
+        angle = Math.atan2(goal.y - boat.y, goal.x - boat.x);
+        boat = rowStep(boat, goal, dt * 255);
+        placePlayer(wellToWorld(boat));
+      }
+      if (boat !== goal) return;
+      if (returning) {
+        afloat = returning = false;
+        angle = 0;
+        placePlayer(wellToWorld(PIER));
+        sync('Back at the dock. Choose a bank or board again.');
+      } else {
+        sync('Tap the water to row, or cast a line here.');
+      }
+    },
+  };
 }
