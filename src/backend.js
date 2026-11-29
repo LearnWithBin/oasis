@@ -39,6 +39,20 @@ function errorMessage(error) { throw new Error(error?.message || 'Please try aga
 export const isPreview = preview;
 export const configured = Boolean(client);
 
+const dockLabelsByOasis = new Map();
+
+async function loadDockLabels(oasisId) {
+  if (!dockLabelsByOasis.has(oasisId)) {
+    const { data, error } = await client.rpc('get_well_docks');
+    if (error) {
+      console.warn('Could not load named docks.', error.message);
+      return [];
+    }
+    dockLabelsByOasis.set(oasisId, data ?? []);
+  }
+  return dockLabelsByOasis.get(oasisId);
+}
+
 export async function enterOasis() {
   if (preview) return readPreview();
   if (!client) throw new Error('The Oasis has not been connected to its database yet.');
@@ -55,7 +69,7 @@ export async function enterOasis() {
   }
   const { data, error } = await client.from('oases').select('id,oasis_name,avatar,stars,land_level,animal_home_slot,companion_item_id,eggs,eggs_collected_at,items:items!items_oasis_id_fkey(id,item_type,slot_index,pen_item_id)').single();
   if (error) throw new Error(invite ? error.message : 'Open your personal Oasis link to enter.');
-  return data;
+  return { ...data, wellDocks: await loadDockLabels(data.id) };
 }
 
 export async function updateProfile(name, avatar) {

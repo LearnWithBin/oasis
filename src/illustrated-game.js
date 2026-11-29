@@ -1,6 +1,6 @@
 import { mountWell } from './well.js';
-import { drawWellGround, drawWellActivity } from './well-art.js';
-import { WELL_ORIGIN, WELL_SIZE, WORLD_WIDTH, wellToWorld, worldToWell } from './well-water.js';
+import { drawBoat, drawDockLabels, drawWellGround, drawWellActivity } from './well-art.js';
+import { WATER, WELL_DOCKS, WELL_ORIGIN, WELL_SIZE, WORLD_WIDTH, wellToWorld, worldToWell } from './well-water.js';
 import {drawBasket} from '../public/style-preview/basket.js';
 import {drawCatFrame,drawCatPreview} from './cat-art.js';
 import {plots,heightForLevel,buildSlots,project,pathTo,isWater,shorePoints,plotOutline,pointInPlot,buildingPosition} from './illustrated-world.js';
@@ -18,9 +18,11 @@ export function drawAvatarPreview(canvas,avatar){let ctx=canvas.getContext('2d')
 export function mountIllustratedGame(id,getOasis,onSpot,onItem,onWalk,onAvatar,getIntent){
  const root=document.getElementById(id),canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','Your Oasis. Tap a path to walk or a glowing plot to build. Drag to explore.');root.append(canvas);let ctx=canvas.getContext('2d');let cw=1,ch=1,scale=1,H=1024,last=0,time=0,route=[],walking=false,face=1,frame=0,active=true;const player={x:690,y:640},camera={x:768,y:512,zoom:1,follow:false},lives=new Map(),pointers=new Map();let press=null,pinch=null,hitboxes=[],slots=[];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let onArrival = null;
- const wellCenter = wellToWorld({ x: 480, y: 320 });
+ const wellCenter = wellToWorld({ x: WATER.x, y: 345 });
+ const dockLabels = getOasis().wellDocks ?? [];
  const minZoom = () => Math.min(1, cw / WORLD_WIDTH / Math.min(cw / W, ch / 1024), ch / H / Math.min(cw / W, ch / 1024));
  const well = mountWell(document.querySelector('#well-controls'), {
+  labels: dockLabels,
   walk(point, arrived) {
    route = pathTo(player, point);
    onArrival = arrived;
@@ -29,7 +31,7 @@ export function mountIllustratedGame(id,getOasis,onSpot,onItem,onWalk,onAvatar,g
   placePlayer(point) { Object.assign(player, point); },
  });
  function frameWell() {
-  camera.zoom = Math.min(cw / 1010, ch / 650) / Math.min(cw / W, ch / 1024);
+  camera.zoom = Math.min(cw / (WELL_SIZE.width + 30), ch / WELL_SIZE.height) / Math.min(cw / W, ch / 1024);
   Object.assign(camera, { ...wellCenter, follow: false });
  }
  function view(){
@@ -43,21 +45,22 @@ export function mountIllustratedGame(id,getOasis,onSpot,onItem,onWalk,onAvatar,g
  function homeFor(item,oasis){const pen=animalPen(oasis,item),group=pen?penResidents(oasis,pen):ownedAnimals(oasis).filter(a=>!animalPen(oasis,a)),index=group.findIndex(a=>a.id===item.id),p=plots[pen?.slot_index??animalHomeSlot(oasis)??item.slot_index];const col=index%3,row=Math.floor(index/3);return{home:{x:p.x-65+col*65,y:p.y+5+row*28},door:{x:p.door[0],y:p.door[1]}};}
  function animalFrame(oasis,dt){const animals=[];for(const item of ownedAnimals(oasis)){const{home,door}=homeFor(item,oasis),pet=item.id===oasis.companion_item_id;let life=lives.get(item.id);if(!life){life=new GoatLife(false,{...home},{project,pathTo});life.homeKey=`${home.x},${home.y}`;lives.set(item.id,life);}life.update(dt,time,player,home,door,pet);animals.push({item,x:life.x,y:life.y,life});}for(const id of lives.keys())if(!oasis.items.some(i=>i.id===id))lives.delete(id);return animals;}
  function drawLand(){ctx.fillStyle='#dfb778';ctx.fillRect(0,0,WORLD_WIDTH,H);
- for(let y=0;y<H;y+=900)ctx.drawImage(assets['expansion-v1'],0,0,960,900,W,y,960,900);
+ for(let y=0;y<H;y+=900)ctx.drawImage(assets['expansion-v1'],0,0,W,900,W,y,WORLD_WIDTH-W,900);
  for(let y=900;y<H;y+=900)ctx.drawImage(assets['expansion-v1'],0,0,1536,900,0,y,1536,900);// Fade the old edge into the expansion instead of exposing a hard image boundary.
  const terrain=document.createElement('canvas');terrain.width=W;terrain.height=1024;const t=terrain.getContext('2d');t.drawImage(assets.terrain,0,0,W,1024);
  if(H>1024){t.globalCompositeOperation='destination-out';const fade=t.createLinearGradient(0,900,0,1024);fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(1,'rgba(0,0,0,1)');t.fillStyle=fade;t.fillRect(0,900,W,124);}ctx.drawImage(terrain,0,0);
  ctx.save();
  ctx.translate(WELL_ORIGIN.x,WELL_ORIGIN.y);
  ctx.beginPath();
- ctx.moveTo(-130,605);
- ctx.quadraticCurveTo(92,552,480,581);
- ctx.lineTo(480,554);
+ ctx.moveTo(W-WELL_ORIGIN.x-140,605);
+ ctx.quadraticCurveTo(85,624,285,610);
+ ctx.lineTo(1040,610);
  ctx.lineCap='round';
  ctx.lineWidth=24;
  ctx.strokeStyle='#c990533c';
  ctx.stroke();
  drawWellGround(ctx);
+ drawDockLabels(ctx,dockLabels);
  ctx.restore();
  }
  function outlinePlot(slot){const polygon=plotOutline(slot);ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
@@ -79,6 +82,7 @@ export function mountIllustratedGame(id,getOasis,onSpot,onItem,onWalk,onAvatar,g
  const water = well.state;
  ctx.save();
  ctx.translate(WELL_ORIGIN.x,WELL_ORIGIN.y);
+ for(const dock of WELL_DOCKS)if(dock!==water.dock)drawBoat(ctx,dock.boat);
  drawWellActivity(ctx,reduced?0:time,water.boat,water.angle,water.afloat,water.moving,water.fishing,worldToWell(player));
  ctx.restore();
  if(!reduced)for(const[x,y,offset]of [[785,414,0],[916,455,.4],[800,510,.7]]){const phase=(time/3200+offset)%1;ctx.strokeStyle=`rgba(237,255,249,${Math.sin(phase*Math.PI)*.42})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,12+phase*35,4+phase*10,0,0,Math.PI*2);ctx.stroke();}

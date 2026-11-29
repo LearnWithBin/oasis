@@ -1,4 +1,4 @@
-import { FISHING_SPOTS, PIER, WELL_EXIT, wellToWorld } from './well-water.js';
+import { FISHING_SPOTS, WELL_DOCKS, WELL_EXIT, wellToWorld } from './well-water.js';
 import {nodes as originalNodes,edges as originalEdges,isWater,shorePoints} from '../public/style-preview/navigation.js';
 export {isWater,shorePoints};
 const nodes=originalNodes.map(p=>[...p]),edges=originalEdges.map(e=>[...e]);
@@ -29,13 +29,16 @@ function extendPath(from, points) {
  }
  return from;
 }
-const wellEntrance = extendPath(7, [{ x: 1380, y: 759 }, WELL_EXIT, wellToWorld({ x: 30, y: 562 })]);
-const southBank = extendPath(wellEntrance, [wellToWorld({ x: 480, y: 581 })]);
-extendPath(southBank, [wellToWorld(PIER)]);
-extendPath(southBank, [{ x: 2414, y: 740 }, { x: 2446, y: 527 }, wellToWorld(FISHING_SPOTS[2])]);
-const westBank = extendPath(wellEntrance, [wellToWorld({ x: 55, y: 367 })]);
+const wellEntrance = extendPath(7, [{ x: 1380, y: 759 }, WELL_EXIT, wellToWorld({ x: 40, y: 633 })]);
+let pathAlongDocks = wellEntrance;
+for (const { pier } of WELL_DOCKS) {
+ pathAlongDocks = extendPath(pathAlongDocks, [wellToWorld({ x: pier.x, y: 610 })]);
+ extendPath(pathAlongDocks, [wellToWorld(pier)]);
+}
+extendPath(pathAlongDocks, [wellToWorld({ x: 1250, y: 609 }), wellToWorld({ x: 1248, y: 370 }), wellToWorld(FISHING_SPOTS[2])]);
+const westBank = extendPath(wellEntrance, [wellToWorld({ x: 60, y: 380 })]);
 extendPath(westBank, [wellToWorld(FISHING_SPOTS[0])]);
-extendPath(westBank, [wellToWorld({ x: 42, y: 170 }), wellToWorld({ x: 130, y: 53 }), wellToWorld({ x: 480, y: 46 }), wellToWorld(FISHING_SPOTS[1])]);
+extendPath(westBank, [wellToWorld({ x: 42, y: 172 }), wellToWorld({ x: 140, y: 51 }), wellToWorld({ x: 660, y: 49 }), wellToWorld(FISHING_SPOTS[1])]);
 const expansionSlots=[6,2,7,...Array.from({length:24},(_,i)=>i+8)];
 for(let n=0;n<expansionSlots.length;n++){
  const row=Math.floor(n/3),col=n%3,slot=expansionSlots[n],y=900+Math.floor(row/3)*900+rowCenters[row%3];

@@ -1,18 +1,25 @@
-export const WELL_SIZE = { width: 960, height: 600 };
-export const WATER = { x: 480, y: 300, rx: 364, ry: 195 };
+export const WELL_SIZE = { width: 1320, height: 675 };
+export const WATER = { x: 660, y: 302, rx: 530, ry: 203 };
 const BOAT_MARGIN = 38;
-export const DOCK = { x: 480, y: 456 };
-export const PIER = { x: 480, y: 539 };
-export const WELL_ORIGIN = { x: 1536, y: 155 };
-export const WELL_EXIT = { x: 1470, y: 745 };
+
+export const WELL_DOCKS = [285, 475, 660, 845, 1035].map((x, index) => {
+  const shore = WATER.y + WATER.ry * Math.sqrt(1 - ((x - WATER.x) / WATER.rx) ** 2);
+  return {
+    slot: index + 1,
+    pier: { x, y: shore + 53 },
+    boat: { x, y: WATER.y + (WATER.ry - BOAT_MARGIN) * Math.sqrt(1 - ((x - WATER.x) / (WATER.rx - BOAT_MARGIN)) ** 2) - 7 },
+  };
+});
+
+export const WELL_ORIGIN = { x: 1860, y: 155 };
+export const WELL_EXIT = { x: 1530, y: 755 };
 export const WORLD_WIDTH = WELL_ORIGIN.x + WELL_SIZE.width;
-export const OUT_ON_WATER = { x: 480, y: 350 };
 export const wellToWorld = ({ x, y }) => ({ x: x + WELL_ORIGIN.x, y: y + WELL_ORIGIN.y });
 export const worldToWell = ({ x, y }) => ({ x: x - WELL_ORIGIN.x, y: y - WELL_ORIGIN.y });
 export const FISHING_SPOTS = [
-  { label: 'West bank', x: 165, y: 347, float: { x: 236, y: 325 } },
-  { label: 'North bank', x: 480, y: 123, float: { x: 480, y: 178 } },
-  { label: 'East bank', x: 795, y: 347, float: { x: 724, y: 325 } },
+  { label: 'West bank', x: 177, y: 352, float: { x: 243, y: 327 } },
+  { label: 'North bank', x: 660, y: 117, float: { x: 660, y: 177 } },
+  { label: 'East bank', x: 1143, y: 352, float: { x: 1077, y: 327 } },
 ];
 export const FISH = ['Golden perch', 'Silver tilapia', 'Spotted catfish'];
 
