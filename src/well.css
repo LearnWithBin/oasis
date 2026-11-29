@@ -28,3 +28,5 @@
  .game-expanded.build-menu-open:has(.well-controls:not([hidden])) { grid-template-rows: 48px minmax(0,1fr) auto 85px; }
  .well-controls button { min-height: 32px; }
 }
+.well-controls [data-well-picker]:not([hidden]) { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
+.well-controls select { min-height: 36px; max-width: 140px; border: 1px solid #14545a; border-radius: 8px; padding: 4px 8px; background: #fff9e9; color: #243e3a; }

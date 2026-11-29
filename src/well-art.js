@@ -1,4 +1,4 @@
-import { WATER } from './well-water.js';
+import { FISHING_SPOTS, WATER, WELL_DOCKS } from './well-water.js';
 
 function ellipse(ctx, x, y, rx, ry, color) {
   ctx.fillStyle = color;
@@ -63,34 +63,62 @@ export function drawWellGround(ctx) {
   water.addColorStop(1, '#7dd2b9');
   ellipse(ctx, x, y + 6, rx - 5, ry - 10, water);
 
-  for (const [dx, dy] of [[-309, 52], [307, 52], [0, -165]]) {
-    ellipse(ctx, x + dx, y + dy, 42, 17, '#d7c798');
-    ellipse(ctx, x + dx, y + dy - 5, 41, 15, '#f3dba5');
+  for (const bank of FISHING_SPOTS) {
+    ellipse(ctx, bank.x, bank.y + 5, 42, 17, '#d7c798');
+    ellipse(ctx, bank.x, bank.y, 41, 15, '#f3dba5');
   }
-  polygon(ctx, [[420, 566], [538, 566], [526, 484], [434, 484]], '#63492f54');
-  for (let i = 0; i < 7; i++) {
-    const top = 484 + i * 11;
-    const inset = (6 - i) * 2;
-    polygon(ctx, [[424 + inset, top], [536 - inset, top], [536 - inset, top + 9], [424 + inset, top + 9]],
-      ['#d6a267', '#c89459', '#e1b57b'][i % 3]);
+  for (const dock of WELL_DOCKS) drawDock(ctx, dock);
+
+  palm(ctx, 113, 157, 1.04, 1);
+  palm(ctx, 1200, 152, .96, -1);
+  palm(ctx, 91, 494, .85, -1);
+  palm(ctx, 1230, 507, 1.08, 1);
+  palm(ctx, 1140, 582, .59, -1);
+}
+
+function drawDock(ctx, { pier, boat, slot }) {
+  const { x, y } = pier;
+  const start = boat.y + 17;
+  polygon(ctx, [[x - 46, y + 15], [x + 50, y + 15], [x + 39, start], [x - 40, start]], '#63492f59');
+  for (let top = start; top < y + 8; top += 10) {
+    const inset = (y + 8 - top) * .1;
+    polygon(ctx, [[x - 43 + inset, top], [x + 43 - inset, top], [x + 43 - inset, top + 8], [x - 43 + inset, top + 8]],
+      top % 3 < 1 ? '#e0bc86' : '#c79358');
   }
-  for (const [px, py] of [[440, 482], [520, 482], [426, 550], [534, 550]]) {
-    line(ctx, [[px, py + 7], [px, py - 11]], '#805335', 8);
+  for (const [px, py] of [[x - 34, start], [x + 34, start], [x - 41, y], [x + 41, y]]) {
+    line(ctx, [[px, py + 9], [px, py - 12]], '#805335', 8);
     ellipse(ctx, px, py - 12, 4, 2.5, '#e3ba81');
   }
+  const offset = slot < 3 ? -1 : 1;
+  const base = x + offset * 22;
+  const tip = [base + offset * 30, start - 30];
+  line(ctx, [[base, start + 20], tip], '#543420', 3);
+  line(ctx, [tip, [tip[0], start - 7]], '#fff5d6d9', 1.5);
+  ellipse(ctx, tip[0], start - 7, 3, 3.5, '#ed623c');
+}
 
-  palm(ctx, 122, 156, 1.04, 1);
-  palm(ctx, 844, 161, .96, -1);
-  palm(ctx, 91, 475, .85, -1);
-  palm(ctx, 870, 501, 1.08, 1);
-  palm(ctx, 800, 549, .59, -1);
+export function drawDockLabels(ctx, labels) {
+  ctx.save();
+  ctx.font = 'bold 19px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  WELL_DOCKS.forEach(({ slot, pier }) => {
+    const label = labels.find(dock => dock.slot === slot);
+    const name = label?.label || `Dock ${slot}`;
+    const width = ctx.measureText(name).width + 24;
+    ctx.fillStyle = label?.mine ? '#854423' : '#164e52';
+    ctx.fillRect(pier.x - width / 2, pier.y + 18, width, 29);
+    ctx.fillStyle = '#fff6db';
+    ctx.fillText(name, pier.x, pier.y + 33);
+  });
+  ctx.restore();
 }
 
 export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing, avatar) {
   for (let i = 0; i < 19; i++) {
     const phase = (time / 2800 + i * .171) % 1;
-    const x = 480 + Math.cos(i * 2.4) * (70 + i % 5 * 42);
-    const y = 300 + Math.sin(i * 2.4) * (35 + i % 5 * 25);
+    const x = WATER.x + Math.cos(i * 2.4) * (96 + i % 5 * 63);
+    const y = WATER.y + Math.sin(i * 2.4) * (35 + i % 5 * 25);
     const length = 7 + phase * 23;
     line(ctx, [[x - length, y], [x, y - 1], [x + length, y]], `rgba(221,255,234,${Math.sin(phase * Math.PI) * .37})`, 2);
   }
@@ -105,6 +133,10 @@ export function drawWellActivity(ctx, time, boat, angle, afloat, moving, fishing
     ellipse(ctx, x, y - 7, 3, 2.5, '#fff6d8');
   }
 
+  drawBoat(ctx, boat, angle, afloat, moving, time);
+}
+
+export function drawBoat(ctx, boat, angle = -Math.PI / 2, afloat = false, moving = false, time = 0) {
   ctx.save();
   ctx.translate(boat.x, boat.y);
   ctx.rotate(angle);
