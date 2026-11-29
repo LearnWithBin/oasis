@@ -1,3 +1,4 @@
+import { mountWell } from './well.js';
 import {loadCatArt,drawCatPreview} from './cat-art.js';
 import {mountFullscreen} from './fullscreen.js';
 import './style.css';
@@ -40,7 +41,7 @@ function shell() {
       <div class="top-actions"><div class="star-balance"><span>★</span> <b id="stars">0</b> <small>STARS</small></div><button id="full-screen" class="fullscreen-button" aria-pressed="false">Full screen</button><button id="edit" class="round" title="Edit your name and avatar">⚙</button></div></header>
     <section class="stage"><div id="scene"></div><div class="world-avatar" id="world-avatar"></div><div class="scene-title"><span>MY LITTLE WORLD</span><h1 id="title"></h1></div><div class="welcome-tip" id="tip">Tap sand to walk · drag to explore</div></section>
     <nav class="world-controls" aria-label="Explore your Oasis">
-      <div class="world-buttons"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="whole-oasis" type="button">Whole Oasis</button><button id="follow-me" type="button">Follow me</button><button id="expanded-build" type="button" aria-pressed="false">Build menu</button><button id="animal-menu" type="button">Animals</button><button id="chicken-homes" type="button">Chickens</button><button id="cat-homes" type="button">Cats</button></div>
+      <div class="world-buttons"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="whole-oasis" type="button">Whole Oasis</button><button id="follow-me" type="button">Follow me</button><button id="expanded-build" type="button" aria-pressed="false">Build menu</button><button id="animal-menu" type="button">Animals</button><button id="chicken-homes" type="button">Chickens</button><button id="cat-homes" type="button">Cats</button><button id="giant-well" type="button">Giant Well</button></div>
       <span class="world-status" id="world-status"></span><button type="button" class="egg-basket" id="egg-basket">${eggIcon} My basket · 0 eggs</button><span class="land-progress" id="land-progress">Your land grows as you build</span>
     </nav>
     <nav class="shop" aria-label="Build menu"><div class="shop-heading"><b>Build your Oasis</b><span>Choose an item, then tap a glowing spot</span></div>
@@ -79,6 +80,7 @@ function shell() {
   document.querySelector('#animal-menu').onclick = showAnimals;
   document.querySelector('#chicken-homes').onclick=showChickenHomes;
   document.querySelector('#cat-homes').onclick=showCatHomes;
+  mountWell(document.querySelector('#giant-well'), document.querySelector('#modal-root'));
   document.querySelector('#egg-basket').onclick=showEggBasket;
   mountFullscreen(document.querySelector('.shell'),document.querySelector('#full-screen'),{onEnter:()=>game.follow()});
   document.addEventListener('keydown', handleWalkKey);
