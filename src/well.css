@@ -1,0 +1,81 @@
+.well-scrim { padding: 0; }
+
+.well-dialog {
+  width: min(94vw, 970px);
+  max-width: none;
+  max-height: 95dvh;
+  padding: clamp(12px, 2.5vw, 24px);
+  border: 2px solid #eed4a1;
+  border-radius: 24px;
+  background: #fff1d4;
+  color: #233f3c;
+  box-shadow: 0 14px 55px #06182070;
+}
+
+.well-dialog::backdrop { background: transparent; }
+
+.well-header, .well-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.well-header { justify-content: space-between; margin-bottom: 12px; }
+.well-header h2 { margin: 0; font: bold clamp(1.5rem, 4vw, 2.35rem) Georgia, serif; }
+
+.well-map {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #ae8859;
+  border-radius: 17px;
+  background: #edba79;
+}
+
+.well-map canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.well-map canvas:focus-visible { outline: 3px solid #113f45; outline-offset: -4px; }
+
+.well-dialog button {
+  min-height: 44px;
+  border: 1px solid #115961;
+  border-radius: 14px;
+  padding: 6px 13px;
+  background: #115961;
+  color: #fffdf3;
+  font-weight: 700;
+}
+
+.well-dialog button:disabled { cursor: default; }
+.well-dialog button:focus-visible { outline: 3px solid #392219; outline-offset: 2px; }
+
+.well-dialog .well-back {
+  border-color: #92754a;
+  background: #fff9ea;
+  color: #233f3c;
+}
+
+.well-dialog .well-spot {
+  position: absolute;
+  left: var(--spot-x);
+  top: var(--spot-y);
+  transform: translate(-50%, -50%);
+  padding: 4px clamp(5px, 1.5vw, 12px);
+  font-size: clamp(.69rem, 2vw, .9rem);
+  white-space: nowrap;
+}
+
+.well-dialog .well-spot[aria-pressed="true"] {
+  background: #ffe3a3;
+  color: #173c40;
+}
+
+.well-dialog .well-spot:disabled { visibility: hidden; }
+.well-controls { padding-top: 12px; }
+.well-status { margin: 8px 0 3px; min-height: 1.4em; }
+.well-catch { margin: 0; font-size: .86rem; font-weight: 700; }
+
+@media (orientation: landscape) and (max-height: 700px) {
+  .well-layout { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(8rem, 1fr); gap: 14px; align-items: center; }
+  .well-map { width: min(100%, calc((95dvh - 110px) * 1.6)); justify-self: center; }
+  .well-controls { padding-top: 0; }
+}
